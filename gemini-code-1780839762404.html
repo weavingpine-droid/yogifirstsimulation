@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Basic Gravity Simulation</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #1a1a24;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        
+        canvas {
+            background-color: #2a2a35;
+            border: 2px solid #4a4a5a;
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            cursor: pointer;
+        }
+
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 15px 20px;
+            border-radius: 8px;
+            pointer-events: none; /* Lets clicks pass through to the canvas */
+        }
+
+        h1 { margin: 0 0 10px 0; font-size: 1.2rem; color: #4CAF50; }
+        p { margin: 0; font-size: 0.9rem; color: #cccccc; }
+    </style>
+</head>
+<body>
+
+    <div id="ui">
+        <h1>Gravity Simulator</h1>
+        <p>Click anywhere on the canvas to spawn an object.</p>
+    </div>
+
+    <canvas id="physicsCanvas" width="800" height="600"></canvas>
+
+    <script>
+        const canvas = document.getElementById('physicsCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Physics Environment Variables
+        const gravity = 0.5;      // Downward acceleration
+        const friction = 0.99;    // Air resistance
+        const restitution = 0.75; // Bounciness (0 = no bounce, 1 = perfect bounce)
+
+        // Array to store all our physics objects
+        const objects = [];
+
+        // Class representing a single physical object (a ball)
+        class Ball {
+            constructor(x, y, radius, color) {
+                this.x = x;
+                this.y = y;
+                this.radius = radius;
+                this.color = color;
+                
+                // Velocity (speed and direction)
+                // Start with a slight random horizontal velocity and 0 vertical velocity
+                this.vx = (Math.random() - 0.5) * 10; 
+                this.vy = 0; 
+            }
+
+            // Update the physics for this object
+            update() {
+                // 1. Apply gravity to vertical velocity
+                this.vy += gravity;
+
+                // 2. Apply air friction
+                this.vx *= friction;
+                this.vy *= friction;
+
+                // 3. Update position based on velocity
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // 4. Handle Collisions with boundaries
+                // Floor collision
+                if (this.y + this.radius > canvas.height) {
+                    this.y = canvas.height - this.radius; // Prevent sinking into the floor
+                    this.vy = -this.vy * restitution;     // Reverse direction and lose energy
+                }
+                
+                // Ceiling collision
+                if (this.y - this.radius < 0) {
+                    this.y = this.radius;
+                    this.vy = -this.vy * restitution;
+                }
+
+                // Right wall collision
+                if (this.x + this.radius > canvas.width) {
+                    this.x = canvas.width - this.radius;
+                    this.vx = -this.vx * restitution;
+                }
+
+                // Left wall collision
+                if (this.x - this.radius < 0) {
+                    this.x = this.radius;
+                    this.vx = -this.vx * restitution;
+                }
+            }
+
+            // Draw the object to the canvas
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.closePath();
+            }
+        }
+
+        // Helper function to generate random colors
+        function getRandomColor() {
+            const colors = ['#FF5733', '#33FF57', '#3357FF', '#F333FF', '#33FFF3', '#FFC300'];
+            return colors[Math.floor(Math.random() * colors.length)];
+        }
+
+        // Event listener for user interaction
+        canvas.addEventListener('mousedown', (e) => {
+            // Get mouse position relative to the canvas
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            // Create a new ball at the mouse click location
+            const randomRadius = Math.random() * 20 + 10; // Radius between 10 and 30
+            objects.push(new Ball(mouseX, mouseY, randomRadius, getRandomColor()));
+        });
+
+        // The main animation loop
+        function animate() {
+            // Clear the previous frame
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Update and draw every object in our array
+            for (let i = 0; i < objects.length; i++) {
+                objects[i].update();
+                objects[i].draw();
+            }
+
+            // Request the next frame (creates a smooth loop synced to monitor refresh rate)
+            requestAnimationFrame(animate);
+        }
+
+        // Spawn a couple of starting balls
+        objects.push(new Ball(canvas.width / 2, 50, 25, '#FF5733'));
+        objects.push(new Ball(canvas.width / 3, 100, 15, '#33FF57'));
+
+        // Start the engine
+        animate();
+
+    </script>
+</body>
+</html>
